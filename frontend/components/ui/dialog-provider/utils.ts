@@ -34,6 +34,7 @@ export enum DialogID {
   UpdateTag = "update-tag",
   UpdateLocation = "update-location",
   UpdateTemplate = "update-template",
+  CreateWebhook = "create-webhook",
   ItemChangeDetails = "item-table-updater",
   WipeInventory = "wipe-inventory",
 }

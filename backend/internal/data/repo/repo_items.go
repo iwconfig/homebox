@@ -670,7 +670,13 @@ func (e *ItemsRepository) Create(ctx context.Context, gid uuid.UUID, data ItemCr
 	}
 
 	e.publishMutationEvent(gid)
-	return e.GetOne(ctx, result.ID)
+
+	out, err := e.GetOne(ctx, result.ID)
+	if err == nil {
+		e.publishWebhookEvent(eventbus.EventWebhookEntityCreate, gid, out.ID, out)
+	}
+
+	return out, err
 }
 
 // ItemCreateFromTemplate contains all data needed to create an item from a template.

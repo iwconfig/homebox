@@ -58,6 +58,7 @@ type WebhookPayload struct {
 }
 
 func (s *WebhookService) Dispatch(ctx context.Context, event string, groupID uuid.UUID, entityID uuid.UUID, data any) {
+	log.Debug().Str("event", event).Str("group_id", groupID.String()).Msg("dispatching webhook event")
 	webhooks, err := s.repos.Webhooks.GetActiveByGroup(ctx, groupID)
 	if err != nil {
 		log.Error().Err(err).Str("event", event).Msg("failed to fetch webhooks for dispatch")
@@ -93,7 +94,7 @@ func matchesEvent(hookEvents []string, event string) bool {
 func (s *WebhookService) deliver(wh repo.WebhookOut, payload WebhookPayload) {
 	body, err := json.Marshal(payload)
 	if err != nil {
-		log.Error().Err(err).Str("webhook_id", wh.ID.String()).Msg("failed to marshal webhook payload")
+		log.Error().Err(err).Str("webhook_id", wh.ID.String()).Interface("payload", payload).Msg("failed to marshal webhook payload")
 		return
 	}
 

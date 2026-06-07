@@ -48,7 +48,7 @@ STATUS=$(curl -s "$BASE/status")
 echo "  $STATUS" | head -c 200
 echo ""
 
-# ── 4. Create a tag (needed for entity creation) ─────────────────────────────
+# ── 4. Create a tag (needed for item creation) ─────────────────────────────
 echo ""
 echo "► 4. Create a tag"
 TAG=$(curl -s -X POST "$BASE/tags" \
@@ -58,30 +58,20 @@ TAG=$(curl -s -X POST "$BASE/tags" \
 TAG_ID=$(echo "$TAG" | jq -r '.id // empty')
 echo "  Tag ID: $TAG_ID"
 
-# ── 5. Create an entity type ─────────────────────────────────────────────────
+# ── 5. List webhooks (should be empty) ───────────────────────────────────────
 echo ""
-echo "► 5. Create an entity type"
-ETYPE=$(curl -s -X POST "$BASE/entity-types" \
-  -H "Content-Type: application/json" \
-  -H "$AUTH" \
-  -d '{"name":"test-type"}')
-ETYPE_ID=$(echo "$ETYPE" | jq -r '.id // empty')
-echo "  Entity Type ID: $ETYPE_ID"
-
-# ── 6. List webhooks (should be empty) ───────────────────────────────────────
-echo ""
-echo "► 6. List webhooks (expect empty)"
+echo "► 5. List webhooks (expect empty)"
 WH_LIST=$(curl -s -H "$AUTH" "$BASE/webhooks")
 echo "  $WH_LIST"
 
-# ── 7. Start a local webhook receiver ────────────────────────────────────────
+# ── 6. Start a local webhook receiver ────────────────────────────────────────
 # We start a tiny Python HTTP server on port 9999 that logs incoming POST bodies.
 # This won't work if SSRF protection blocks localhost — we disable it below.
 RECEIVER_PORT=9999
 RECEIVER_LOG="/tmp/webhook-receiver.log"
 
 echo ""
-echo "► 7. Starting webhook receiver on port $RECEIVER_PORT"
+echo "► 6. Starting webhook receiver on port $RECEIVER_PORT"
 python3 -c "
 import http.server, json, sys
 class H(http.server.BaseHTTPRequestHandler):
@@ -100,11 +90,11 @@ RECEIVER_PID=$!
 sleep 1
 echo "  PID: $RECEIVER_PID  Log: $RECEIVER_LOG"
 
-# ── 8. Register a webhook subscription ───────────────────────────────────────
+# ── 7. Register a webhook subscription ───────────────────────────────────────
 # NOTE: HBOX_WEBHOOK_BLOCK_LOCALHOST must be false for this to work.
 # If it's blocked, we'll see the error and skip the delivery test.
 echo ""
-echo "► 8. Create webhook subscription"
+echo "► 7. Create webhook subscription"
 WH_CREATE=$(curl -s -w "\n%{http_code}" -X POST "$BASE/webhooks" \
   -H "Content-Type: application/json" \
   -H "$AUTH" \
@@ -130,7 +120,7 @@ if [ "$WH_STATUS" != "201" ] && [ "$WH_STATUS" != "200" ]; then
 
   # Try with a public URL instead to test CRUD
   echo ""
-  echo "► 8b. Create webhook with public URL"
+  echo "► 7b. Create webhook with public URL"
   WH_CREATE2=$(curl -s -w "\n%{http_code}" -X POST "$BASE/webhooks" \
     -H "Content-Type: application/json" \
     -H "$AUTH" \
@@ -147,18 +137,18 @@ if [ "$WH_STATUS" != "201" ] && [ "$WH_STATUS" != "200" ]; then
   echo "  Body  : $WH_BODY2" | head -c 300
 fi
 
-# ── 9. List webhooks (should show 1) ─────────────────────────────────────────
+# ── 8. List webhooks (should show 1) ─────────────────────────────────────────
 echo ""
-echo "► 9. List webhooks"
+echo "► 8. List webhooks"
 WH_LIST2=$(curl -s -H "$AUTH" "$BASE/webhooks")
 WH_COUNT=$(echo "$WH_LIST2" | jq 'length')
 echo "  Count: $WH_COUNT"
 echo "  $WH_LIST2" | head -c 500
 
-# ── 10. Update webhook ───────────────────────────────────────────────────────
+# ── 9. Update webhook ───────────────────────────────────────────────────────
 if [ -n "$WH_ID" ]; then
   echo ""
-  echo "► 10. Update webhook ($WH_ID)"
+  echo "► 9. Update webhook ($WH_ID)"
   WH_UPDATE=$(curl -s -X PUT "$BASE/webhooks/$WH_ID" \
     -H "Content-Type: application/json" \
     -H "$AUTH" \
@@ -166,24 +156,34 @@ if [ -n "$WH_ID" ]; then
   echo "  $WH_UPDATE" | head -c 300
 fi
 
-# ── 11. Create an entity (triggers item.created webhook) ──────────────────────
+# ── 10. Create a location (needed for item creation in v0.25.0) ──────────────
 echo ""
-echo "► 11. Create an entity (triggers item.created webhook)"
-ENTITY=$(curl -s -w "\n%{http_code}" -X POST "$BASE/entities" \
+echo "► 10. Create a location"
+LOC=$(curl -s -X POST "$BASE/locations" \
+  -H "Content-Type: application/json" \
+  -H "$AUTH" \
+  -d '{"name":"Test Room"}')
+LOC_ID=$(echo "$LOC" | jq -r '.id // empty')
+echo "  Location ID: $LOC_ID"
+
+# ── 11. Create an item (triggers item.created webhook) ──────────────────────
+echo ""
+echo "► 11. Create an item (triggers item.created webhook)"
+ITEM=$(curl -s -w "\n%{http_code}" -X POST "$BASE/items" \
   -H "Content-Type: application/json" \
   -H "$AUTH" \
   -d "{
     \"name\": \"Webhook Test Item\",
     \"description\": \"Testing webhook delivery\",
     \"quantity\": 1,
-    \"purchasePrice\": 9.99
+    \"locationId\": \"$LOC_ID\"
   }")
-ENTITY_STATUS=$(echo "$ENTITY" | tail -1)
-ENTITY_BODY=$(echo "$ENTITY" | sed '$d')
-ENTITY_ID=$(echo "$ENTITY_BODY" | jq -r '.id // empty')
-echo "  Status: $ENTITY_STATUS"
-echo "  Entity ID: $ENTITY_ID"
-echo "  Body: $ENTITY_BODY" | head -c 300
+ITEM_STATUS=$(echo "$ITEM" | tail -1)
+ITEM_BODY=$(echo "$ITEM" | sed '$d')
+ITEM_ID=$(echo "$ITEM_BODY" | jq -r '.id // empty')
+echo "  Status: $ITEM_STATUS"
+echo "  Item ID: $ITEM_ID"
+echo "  Body: $ITEM_BODY" | head -c 300
 
 # ── 12. Wait and check webhook receiver ──────────────────────────────────────
 echo ""
@@ -197,27 +197,28 @@ else
   echo "  Check server logs for webhook dispatch messages."
 fi
 
-# ── 13. Update entity (triggers item.updated webhook) ─────────────────────────
-if [ -n "$ENTITY_ID" ]; then
+# ── 13. Update item (triggers item.updated webhook) ─────────────────────────
+if [ -n "$ITEM_ID" ]; then
   echo ""
-  echo "► 13. Update entity (triggers item.updated webhook)"
-  ENTITY_UPD=$(curl -s -X PUT "$BASE/entities/$ENTITY_ID" \
+  echo "► 13. Update item (triggers item.updated webhook)"
+  ITEM_UPD=$(curl -s -X PUT "$BASE/items/$ITEM_ID" \
     -H "Content-Type: application/json" \
     -H "$AUTH" \
     -d "{
+      \"id\": \"$ITEM_ID\",
       \"name\": \"Webhook Test Item (Updated)\",
       \"description\": \"Updated description\",
       \"quantity\": 2,
-      \"purchasePrice\": 19.99
+      \"locationId\": \"$LOC_ID\"
     }")
-  echo "  $(echo $ENTITY_UPD | head -c 200)"
+  echo "  $(echo $ITEM_UPD | head -c 200)"
 fi
 
-# ── 14. Delete entity (triggers item.deleted webhook) ─────────────────────────
-if [ -n "$ENTITY_ID" ]; then
+# ── 14. Delete item (triggers item.deleted webhook) ─────────────────────────
+if [ -n "$ITEM_ID" ]; then
   echo ""
-  echo "► 14. Delete entity (triggers item.deleted webhook)"
-  DEL=$(curl -s -w "\n%{http_code}" -X DELETE "$BASE/entities/$ENTITY_ID" \
+  echo "► 14. Delete item (triggers item.deleted webhook)"
+  DEL=$(curl -s -w "\n%{http_code}" -X DELETE "$BASE/items/$ITEM_ID" \
     -H "$AUTH")
   DEL_STATUS=$(echo "$DEL" | tail -1)
   echo "  Status: $DEL_STATUS"

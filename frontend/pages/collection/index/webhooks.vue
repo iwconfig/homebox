@@ -2,30 +2,27 @@
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
-  import { Dialog, DialogScrollContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-  import { useDialog } from "@/components/ui/dialog-provider";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+  import { useDialog } from "~/components/ui/dialog-provider";
   import { badgeVariants } from "@/components/ui/badge";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
   import FormTextField from "~/components/Form/TextField.vue";
-  import DateTime from "@/components/global/DateTime.vue";
   import MdiWebhook from "~icons/mdi/webhook";
-  import MdiDelete from "~icons/mdi/delete";
   import MdiPencil from "~icons/mdi/pencil";
+  import MdiDelete from "~icons/mdi/delete";
+  import type { WebhookCreate, WebhookOut, WebhookUpdate } from "~/lib/api/types/data-contracts";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import type { WebhookCreate, WebhookOut, WebhookUpdate } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
   });
 
   const { t } = useI18n();
+  const api = useUserApi();
+  const { openDialog, closeDialog } = useDialog();
+  const confirm = useConfirm();
 
   useHead({ title: `HomeBox | ${t("collection.tabs.webhooks")}` });
-
-  const api = useUserApi();
-  const confirm = useConfirm();
-  const { openDialog, closeDialog } = useDialog();
 
   const webhooks = useAsyncData(async () => {
     const { data } = await api.webhooks.getAll();
@@ -36,9 +33,8 @@
   const webhook = ref<WebhookCreate | null>(null);
 
   const openWebhookDialog = (v: WebhookOut | null) => {
-    targetID.value = v ? v.id : "";
-
     if (v) {
+      targetID.value = v.id;
       webhook.value = {
         name: v.name,
         url: v.url,
@@ -47,6 +43,7 @@
         secret: v.secret,
       };
     } else {
+      targetID.value = "";
       webhook.value = {
         name: "",
         url: "",
@@ -76,7 +73,7 @@
     });
 
     if (result.error) {
-      toast.error(t("profile.toast.failed_create_webhook"));
+      toast.error(t("collection.webhooks.toast.failed_create_webhook"));
     }
 
     webhook.value = null;
@@ -85,7 +82,7 @@
   };
 
   const editWebhook = async () => {
-    if (!webhook.value) return;
+    if (!webhook.value || !targetID.value) return;
 
     const body: WebhookUpdate = {
       name: webhook.value.name,
@@ -98,7 +95,7 @@
     const result = await api.webhooks.update(targetID.value, body);
 
     if (result.error) {
-      toast.error(t("profile.toast.failed_update_webhook"));
+      toast.error(t("collection.webhooks.toast.failed_update_webhook"));
     }
 
     webhook.value = null;
@@ -115,28 +112,27 @@
     const { error } = await api.webhooks.delete(id);
 
     if (error) {
-      toast.error(t("profile.toast.failed_delete_webhook"));
-      return;
+      toast.error(t("collection.webhooks.toast.failed_delete_webhook"));
+    } else {
+      await webhooks.refresh();
     }
-
-    await webhooks.refresh();
   };
 
   const testWebhook = async () => {
-    if (!webhook.value?.url) return;
+    if (!webhook.value) return;
 
     const { error } = await api.webhooks.test(webhook.value.url);
 
     if (error) {
-      toast.error(t("profile.toast.failed_test_webhook"));
+      toast.error(t("collection.webhooks.toast.failed_test_webhook"));
     } else {
-      toast.success(t("profile.toast.webhook_test_success"));
+      toast.success(t("collection.webhooks.toast.webhook_test_success"));
     }
   };
 
   const toggleEvent = (event: string) => {
     if (!webhook.value) return;
-    const events = webhook.value.events ?? [];
+    const events = [...(webhook.value.events ?? [])];
     const idx = events.indexOf(event);
     if (idx >= 0) {
       events.splice(idx, 1);
@@ -156,48 +152,40 @@
 <template>
   <div class="space-y-4">
     <Dialog :dialog-id="DialogID.CreateWebhook">
-      <DialogScrollContent>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>{{ $t("collection.webhooks.webhook_modal", { type: webhook != null }) }}</DialogTitle>
+          <DialogTitle>{{ $t("collection.webhooks.webhook_modal", { type: !!targetID }) }}</DialogTitle>
         </DialogHeader>
 
         <form @submit.prevent="createWebhook">
           <template v-if="webhook">
             <FormTextField v-model="webhook.name" :label="$t('global.name')" class="mb-2" />
             <FormTextField v-model="webhook.url" :label="$t('profile.url')" class="mb-2" />
-            <FormTextField
-              v-model="webhook.secret"
-              :label="$t('profile.secret')"
-              class="mb-2"
-              placeholder="Optional signing secret"
-            />
-            <div class="mb-2">
-              <label class="text-sm font-medium">{{ $t("global.events") }}</label>
-              <div class="mt-1 flex flex-col gap-1">
-              <FormCheckbox
-                v-for="evt in validEvents"
-                :key="evt.key"
-                :model-value="(webhook?.events ?? []).includes(evt.key)"
-                :label="$t(evt.labelKey)"
-                @update:model-value="toggleEvent(evt.key)"
-              />
+            <FormTextField v-model="webhook.secret" :label="$t('global.password')" class="mb-4" />
+
+            <p class="mb-2 text-sm font-medium">{{ $t("profile.notifiers_sub") }}</p>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div v-for="evt in validEvents" :key="evt.key" class="flex items-center space-x-2">
+                <FormCheckbox
+                  :id="evt.key"
+                  :model-value="webhook.events.includes(evt.key)"
+                  :label="$t(evt.labelKey)"
+                  @update:model-value="toggleEvent(evt.key)"
+                />
               </div>
             </div>
-            <div class="max-w-[100px]">
-              <FormCheckbox v-model:model-value="webhook.isActive" :label="$t('profile.enabled')" />
-            </div>
           </template>
-          <div class="mt-4 flex justify-between gap-2">
-            <DialogFooter class="flex w-full">
-              <Button variant="secondary" :disabled="!webhook?.url" type="button" @click="testWebhook">
-                {{ $t("profile.test") }}
-              </Button>
-              <div class="grow" />
-              <Button type="submit">{{ $t("global.submit") }}</Button>
-            </DialogFooter>
-          </div>
+
+          <DialogFooter class="mt-6">
+            <Button variant="outline" type="button" :disabled="!webhook?.url" @click="testWebhook">
+              {{ $t("profile.test") }}
+            </Button>
+            <Button type="submit">
+              {{ targetID ? $t("global.save") : $t("global.create") }}
+            </Button>
+          </DialogFooter>
         </form>
-      </DialogScrollContent>
+      </DialogContent>
     </Dialog>
 
     <div class="rounded-md border bg-card p-4">
@@ -205,7 +193,7 @@
         <MdiWebhook class="-mt-1" />
         <div>
           <h2 class="text-lg font-semibold">{{ $t("collection.tabs.webhooks") }}</h2>
-          <p class="text-sm text-muted-foreground">{{ $t("collection.tabs.webhooks_sub") }}</p>
+          <p class="text-sm text-muted-foreground">{{ $t("collection.webhooks.webhooks_sub") }}</p>
         </div>
       </header>
 
@@ -216,38 +204,32 @@
         <article v-for="w in webhooks.data.value" v-else :key="w.id" class="p-2">
           <div class="flex flex-wrap items-center gap-2">
             <p class="mr-auto text-lg">{{ w.name }}</p>
-            <p class="text-sm text-muted-foreground">
-              {{ w.url }}
-            </p>
-            <TooltipProvider :delay-duration="0" class="flex justify-end gap-2">
-              <Tooltip>
-                <TooltipTrigger>
-                  <Button variant="destructive" size="icon" @click="deleteWebhook(w.id)">
-                    <MdiDelete />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Button variant="outline" size="icon" @click="openWebhookDialog(w)">
-                    <MdiPencil />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{{ $t("global.edit") }}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <div class="flex items-center gap-1">
+              <Button variant="ghost" size="icon" @click="openWebhookDialog(w)">
+                <MdiPencil class="size-4" />
+              </Button>
+              <Button variant="ghost" size="icon" class="text-destructive" @click="deleteWebhook(w.id)">
+                <MdiDelete class="size-4" />
+              </Button>
+            </div>
           </div>
           <div class="flex flex-wrap justify-between py-1 text-sm">
-            <p class="flex flex-wrap items-center gap-2">
-              <span v-if="w.isActive" :class="badgeVariants()">{{ $t("profile.active") }}</span>
-              <span v-else :class="badgeVariants({ variant: 'destructive' })">{{ $t("profile.inactive") }}</span>
-              <span class="text-muted-foreground">{{ w.events.join(", ") }}</span>
+            <p class="text-muted-foreground">
+              {{ w.url }}
             </p>
             <p>
-              {{ $t("global.created") }}
-              <DateTime format="relative" datetime-type="time" :date="w.createdAt" />
+              <span v-if="w.isActive" :class="badgeVariants()">{{ $t("profile.active") }}</span>
+              <span v-else :class="badgeVariants({ variant: 'destructive' })">{{ $t("profile.inactive") }}</span>
             </p>
+          </div>
+          <div class="mt-1 flex flex-wrap gap-1">
+            <span
+              v-for="evt in w.events"
+              :key="evt"
+              class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+            >
+              {{ evt }}
+            </span>
           </div>
         </article>
       </div>

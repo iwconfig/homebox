@@ -37,8 +37,28 @@
             "invites": "Inbjudningar",
             "members": "Medlemmar",
             "notifiers": "Notishanterare",
+            "webhooks": "Webhooks",
             "settings": "Inställningar",
             "tools": "Verktyg"
+        },
+        "webhooks": {
+            "webhooks": "Webhooks",
+            "webhooks_sub": "Meddela externa tjänster när objekt ändras",
+            "delete_webhook_confirm": "Är du säker på att du vill ta bort den här webhooken?",
+            "no_webhooks": "Inga webhooks konfigurerade. Skapa en för att meddela externa tjänster när objekt ändras.",
+            "webhook_modal": "{ type, select, true {Redigera} false {Skapa} other {Annan}} Webhook",
+            "webhook_events": {
+                "created": "Objekt skapat",
+                "updated": "Objekt uppdaterat",
+                "deleted": "Objekt borttaget"
+            },
+            "toast": {
+                "failed_create_webhook": "Misslyckades att skapa webhook.",
+                "failed_update_webhook": "Misslyckades att uppdatera webhook.",
+                "failed_delete_webhook": "Misslyckades att ta bort webhook.",
+                "failed_test_webhook": "Misslyckades att testa webhook.",
+                "webhook_test_success": "Webhook-test lyckades."
+            }
         },
         "uses": "Användningar"
     },

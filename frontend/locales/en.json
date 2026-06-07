@@ -52,6 +52,13 @@
                 "created": "Item Created",
                 "updated": "Item Updated",
                 "deleted": "Item Deleted"
+            },
+            "toast": {
+                "failed_create_webhook": "Failed to create webhook.",
+                "failed_update_webhook": "Failed to update webhook.",
+                "failed_delete_webhook": "Failed to delete webhook.",
+                "failed_test_webhook": "Failed to test webhook.",
+                "webhook_test_success": "Webhook test successful."
             }
         },
         "uses": "Uses"

@@ -462,6 +462,12 @@
           to: "/collection/notifiers",
         },
         {
+          id: 66,
+          active: computed(() => route.path === "/collection/webhooks"),
+          name: computed(() => t("collection.tabs.webhooks")),
+          to: "/collection/webhooks",
+        },
+        {
           id: 64,
           active: computed(() => route.path === "/collection/settings"),
           name: computed(() => t("collection.tabs.settings")),
