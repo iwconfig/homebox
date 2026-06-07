@@ -12,6 +12,7 @@ import { NotifiersAPI } from "./classes/notifiers";
 import { MaintenanceAPI } from "./classes/maintenance";
 import { ProductAPI } from "./classes/product";
 import { TemplatesApi } from "./classes/templates";
+import { WebhooksAPI } from "./classes/webhooks";
 import type { Requests } from "~~/lib/requests";
 
 export class UserClient extends BaseAPI {
@@ -27,6 +28,7 @@ export class UserClient extends BaseAPI {
   assets: AssetsApi;
   reports: ReportsAPI;
   notifiers: NotifiersAPI;
+  webhooks: WebhooksAPI;
   products: ProductAPI;
 
   constructor(requests: Requests, attachmentToken: string) {
@@ -44,6 +46,7 @@ export class UserClient extends BaseAPI {
     this.assets = new AssetsApi(requests);
     this.reports = new ReportsAPI(requests);
     this.notifiers = new NotifiersAPI(requests);
+    this.webhooks = new WebhooksAPI(requests);
     this.products = new ProductAPI(requests);
 
     Object.freeze(this);

@@ -11,14 +11,26 @@ import (
 type Event string
 
 const (
-	EventTagMutation      Event = "tags.mutation"
-	EventLocationMutation Event = "location.mutation"
-	EventItemMutation     Event = "item.mutation"
-	EventUserMutation     Event = "user.mutation"
+	EventTagMutation         Event = "tags.mutation"
+	EventItemMutation        Event = "items.mutation"
+	EventLocationMutation    Event = "locations.mutation"
+	EventEntityMutation      Event = "entity.mutation"
+	EventUserMutation        Event = "user.mutation"
+	EventExportMutation      Event = "export.mutation"
+	EventImportMutation      Event = "import.mutation"
+	EventWebhookEntityCreate Event = "entity.created"
+	EventWebhookEntityUpdate Event = "entity.updated"
+	EventWebhookEntityDelete Event = "entity.deleted"
 )
 
 type GroupMutationEvent struct {
 	GID uuid.UUID
+}
+
+type EntityMutationEvent struct {
+	GID      uuid.UUID
+	EntityID uuid.UUID
+	Payload  any
 }
 
 type eventData struct {
@@ -38,10 +50,16 @@ func New() *EventBus {
 	return &EventBus{
 		ch: make(chan eventData, 100),
 		subscribers: map[Event][]func(any){
-			EventTagMutation:      {},
-			EventLocationMutation: {},
-			EventItemMutation:     {},
-			EventUserMutation:     {},
+			EventTagMutation:         {},
+			EventItemMutation:        {},
+			EventLocationMutation:    {},
+			EventEntityMutation:      {},
+			EventUserMutation:        {},
+			EventExportMutation:      {},
+			EventImportMutation:      {},
+			EventWebhookEntityCreate: {},
+			EventWebhookEntityUpdate: {},
+			EventWebhookEntityDelete: {},
 		},
 	}
 }
@@ -86,7 +104,7 @@ func (e *EventBus) Subscribe(event Event, fn func(any)) {
 
 	arr, ok := e.subscribers[event]
 	if !ok {
-		panic("event not found")
+		arr = []func(any){}
 	}
 
 	e.subscribers[event] = append(arr, fn)

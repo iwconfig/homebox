@@ -188,6 +188,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Delete("/notifiers/{id}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteNotifier(), userMW...))
 		r.Post("/notifiers/test", chain.ToHandlerFunc(v1Ctrl.HandlerNotifierTest(), append(userMW, a.notifierTestLimiter.middleware)...))
 
+		// Webhooks
+		r.Get("/webhooks", chain.ToHandlerFunc(v1Ctrl.HandleGetUserWebhooks(), userMW...))
+		r.Post("/webhooks", chain.ToHandlerFunc(v1Ctrl.HandleCreateWebhook(), userMW...))
+		r.Put("/webhooks/{id}", chain.ToHandlerFunc(v1Ctrl.HandleUpdateWebhook(), userMW...))
+		r.Delete("/webhooks/{id}", chain.ToHandlerFunc(v1Ctrl.HandleDeleteWebhook(), userMW...))
+		r.Post("/webhooks/test", chain.ToHandlerFunc(v1Ctrl.HandleTestWebhook(), userMW...))
+
 		// Asset-Like endpoints
 		assetMW := []errchain.Middleware{
 			a.mwAuthToken,

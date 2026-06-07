@@ -13,6 +13,7 @@ type AllServices struct {
 	Items             *ItemService
 	BackgroundService *BackgroundService
 	Currencies        *currencies.CurrencyRegistry
+	Webhooks          *WebhookService
 }
 
 type OptionsFunc func(*options)
@@ -21,6 +22,8 @@ type options struct {
 	autoIncrementAssetID bool
 	currencies           []currencies.Currency
 	notifierConfig       *config.NotifierConf
+	webhookConfig        *config.WebhookConf
+	webhookSecretKey     string
 }
 
 func WithAutoIncrementAssetID(v bool) func(*options) {
@@ -40,6 +43,15 @@ func WithNotifierConfig(v *config.NotifierConf) func(*options) {
 		if v != nil {
 			o.notifierConfig = v
 		}
+	}
+}
+
+func WithWebhookConfig(v *config.WebhookConf, secretKey string) func(*options) {
+	return func(o *options) {
+		if v != nil {
+			o.webhookConfig = v
+		}
+		o.webhookSecretKey = secretKey
 	}
 }
 
@@ -87,5 +99,6 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 			notifierConfig: options.notifierConfig,
 		},
 		Currencies: currencies.NewCurrencyService(options.currencies),
+		Webhooks:   NewWebhookService(repos, options.webhookConfig, options.webhookSecretKey),
 	}
 }

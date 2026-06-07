@@ -1225,3 +1225,32 @@ export interface ValidateErrorResponse {
   error: string;
   fields: string;
 }
+
+export interface WebhookUpdate {
+  events?: string[] | null;
+  isActive?: boolean | null;
+  name?: string | null;
+  secret?: string | null;
+  url?: string | null;
+}
+
+export interface WebhookCreate {
+  events: string[];
+  isActive?: boolean;
+  name: string;
+  secret?: string;
+  url: string;
+}
+
+export interface WebhookOut {
+  createdAt: Date | string;
+  events: string[];
+  groupId: string;
+  id: string;
+  isActive: boolean;
+  name: string;
+  secret: string;
+  updatedAt: Date | string;
+  url: string;
+  userId: string;
+}

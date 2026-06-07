@@ -307,6 +307,16 @@ func (e *ItemsRepository) publishMutationEvent(gid uuid.UUID) {
 	}
 }
 
+func (e *ItemsRepository) publishWebhookEvent(event eventbus.Event, gid, id uuid.UUID, data any) {
+	if e.bus != nil {
+		e.bus.Publish(event, eventbus.EntityMutationEvent{
+			GID:      gid,
+			EntityID: id,
+			Payload:  data,
+		})
+	}
+}
+
 func (e *ItemsRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...predicate.Item) (ItemOut, error) {
 	var q *ent.ItemQuery
 	if tx != nil {
@@ -748,7 +758,13 @@ func (e *ItemsRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID,
 	committed = true
 
 	e.publishMutationEvent(gid)
-	return e.GetOne(ctx, newItemID)
+
+	out, err := e.GetOne(ctx, newItemID)
+	if err == nil {
+		e.publishWebhookEvent(eventbus.EventWebhookEntityCreate, gid, out.ID, out)
+	}
+
+	return out, err
 }
 
 func (e *ItemsRepository) Delete(ctx context.Context, id uuid.UUID) error {
@@ -819,6 +835,7 @@ func (e *ItemsRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) 
 	}
 
 	e.publishMutationEvent(gid)
+	e.publishWebhookEvent(eventbus.EventWebhookEntityDelete, gid, id, nil)
 	return err
 }
 
@@ -1044,7 +1061,13 @@ func (e *ItemsRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data
 	}
 
 	e.publishMutationEvent(gid)
-	return e.GetOne(ctx, data.ID)
+
+	out, err := e.GetOne(ctx, data.ID)
+	if err == nil {
+		e.publishWebhookEvent(eventbus.EventWebhookEntityUpdate, gid, out.ID, out)
+	}
+
+	return out, err
 }
 
 func (e *ItemsRepository) GetAllZeroImportRef(ctx context.Context, gid uuid.UUID) ([]uuid.UUID, error) {

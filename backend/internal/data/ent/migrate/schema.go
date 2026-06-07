@@ -495,6 +495,61 @@ var (
 			},
 		},
 	}
+	// WebhooksColumns holds the columns for the "webhooks" table.
+	WebhooksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "url", Type: field.TypeString, Size: 2083},
+		{Name: "events", Type: field.TypeJSON},
+		{Name: "is_active", Type: field.TypeBool, Default: true},
+		{Name: "secret", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// WebhooksTable holds the schema information for the "webhooks" table.
+	WebhooksTable = &schema.Table{
+		Name:       "webhooks",
+		Columns:    WebhooksColumns,
+		PrimaryKey: []*schema.Column{WebhooksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "webhooks_groups_webhooks",
+				Columns:    []*schema.Column{WebhooksColumns[8]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "webhooks_users_webhooks",
+				Columns:    []*schema.Column{WebhooksColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhook_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[9]},
+			},
+			{
+				Name:    "webhook_user_id_is_active",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[9], WebhooksColumns[6]},
+			},
+			{
+				Name:    "webhook_group_id",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[8]},
+			},
+			{
+				Name:    "webhook_group_id_is_active",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[8], WebhooksColumns[6]},
+			},
+		},
+	}
 	// TagItemsColumns holds the columns for the "tag_items" table.
 	TagItemsColumns = []*schema.Column{
 		{Name: "tag_id", Type: field.TypeUUID},
@@ -561,6 +616,7 @@ var (
 		TagsTable,
 		TemplateFieldsTable,
 		UsersTable,
+		WebhooksTable,
 		TagItemsTable,
 		UserGroupsTable,
 	}
@@ -586,6 +642,8 @@ func init() {
 	TagsTable.ForeignKeys[0].RefTable = GroupsTable
 	TagsTable.ForeignKeys[1].RefTable = TagsTable
 	TemplateFieldsTable.ForeignKeys[0].RefTable = ItemTemplatesTable
+	WebhooksTable.ForeignKeys[0].RefTable = GroupsTable
+	WebhooksTable.ForeignKeys[1].RefTable = UsersTable
 	TagItemsTable.ForeignKeys[0].RefTable = TagsTable
 	TagItemsTable.ForeignKeys[1].RefTable = ItemsTable
 	UserGroupsTable.ForeignKeys[0].RefTable = UsersTable

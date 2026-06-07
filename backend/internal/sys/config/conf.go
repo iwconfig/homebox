@@ -34,6 +34,7 @@ type Config struct {
 	Otel       OTelConfig     `yaml:"otel"`
 	Auth       AuthConfig     `yaml:"auth"`
 	Notifier   NotifierConf   `yaml:"notifier"`
+	Webhook    WebhookConf    `yaml:"webhook"`
 }
 
 type Options struct {
@@ -106,7 +107,8 @@ type BarcodeAPIConf struct {
 }
 
 type AuthConfig struct {
-	RateLimit AuthRateLimit `yaml:"rate_limit"`
+	RateLimit    AuthRateLimit `yaml:"rate_limit"`
+	APIKeyPepper string        `yaml:"api_key_pepper" conf:"default:homebox-api-key-pepper"`
 }
 
 type AuthRateLimit struct {

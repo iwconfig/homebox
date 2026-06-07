@@ -217,7 +217,10 @@ func run(cfg *config.Config) error {
 		services.WithAutoIncrementAssetID(cfg.Options.AutoIncrementAssetID),
 		services.WithCurrencies(currencyData),
 		services.WithNotifierConfig(&cfg.Notifier),
+		services.WithWebhookConfig(&cfg.Webhook, cfg.Auth.APIKeyPepper),
 	)
+
+	subscribeWebhookEvents(app)
 
 	// =========================================================================
 	// Start Server
@@ -329,4 +332,22 @@ func run(cfg *config.Config) error {
 	}
 
 	return runner.Start(context.Background())
+}
+
+func subscribeWebhookEvents(app *app) {
+	webhookSvc := app.services.Webhooks
+
+	handler := func(event string) func(any) {
+		return func(data any) {
+			evt, ok := data.(eventbus.EntityMutationEvent)
+			if !ok {
+				return
+			}
+			webhookSvc.Dispatch(context.Background(), event, evt.GID, evt.EntityID, evt.Payload)
+		}
+	}
+
+	app.bus.Subscribe(eventbus.EventWebhookEntityCreate, handler("item.created"))
+	app.bus.Subscribe(eventbus.EventWebhookEntityUpdate, handler("item.updated"))
+	app.bus.Subscribe(eventbus.EventWebhookEntityDelete, handler("item.deleted"))
 }

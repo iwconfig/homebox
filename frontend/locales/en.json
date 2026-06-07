@@ -38,8 +38,21 @@
             "invites": "Invites",
             "members": "Members",
             "notifiers": "Notifiers",
+            "webhooks": "Webhooks",
             "settings": "Settings",
             "tools": "Tools"
+        },
+        "webhooks": {
+            "webhooks": "Webhooks",
+            "webhooks_sub": "Notify external services when items change",
+            "delete_webhook_confirm": "Are you sure you want to delete this webhook?",
+            "no_webhooks": "No webhooks configured. Create one to notify external services when items change.",
+            "webhook_modal": "{ type, select, true {Edit} false {Create} other {Other}} Webhook",
+            "webhook_events": {
+                "created": "Item Created",
+                "updated": "Item Updated",
+                "deleted": "Item Deleted"
+            }
         },
         "uses": "Uses"
     },

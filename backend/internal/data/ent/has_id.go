@@ -59,3 +59,7 @@ func (_m *TemplateField) GetID() uuid.UUID {
 func (_m *User) GetID() uuid.UUID {
 	return _m.ID
 }
+
+func (_m *Webhook) GetID() uuid.UUID {
+	return _m.ID
+}

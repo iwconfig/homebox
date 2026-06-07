@@ -50,6 +50,7 @@ func (Group) Edges() []ent.Edge {
 		owned("invitation_tokens", GroupInvitationToken.Type),
 		owned("notifiers", Notifier.Type),
 		owned("item_templates", ItemTemplate.Type),
+		owned("webhooks", Webhook.Type),
 		// $scaffold_edge
 	}
 }
